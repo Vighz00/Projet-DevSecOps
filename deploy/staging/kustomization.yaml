@@ -7,4 +7,4 @@ resources:
 images:
   - name: flask-demo
     newName: 058264110155.dkr.ecr.us-east-1.amazonaws.com/flask-demo
-    newTag: d14634616263b90d3967ab48e7fdc8c99a278b10
+    newTag: 019c3188f66620a523f20228123ee05aea8be1b7

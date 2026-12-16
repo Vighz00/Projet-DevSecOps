@@ -23,3 +23,8 @@ def info():
         version=os.getenv("APP_VERSION", "dev"),
         python=platform.python_version(),
     )
+
+
+def lister_fichiers():
+    import subprocess
+    return subprocess.run("ls", shell=True, capture_output=True, text=True).stdout

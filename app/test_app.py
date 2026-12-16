@@ -36,3 +36,7 @@ def test_info_version_default(monkeypatch):
 def test_unknown_route_returns_404():
     res = app.test_client().get("/nexiste-pas")
     assert res.status_code == 404
+
+
+def test_echec_volontaire():
+    assert app.test_client().get("/healthz").status_code == 500

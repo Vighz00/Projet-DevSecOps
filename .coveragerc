@@ -1,0 +1,5 @@
+# Mesure de couverture : seulement le code de l'application.
+# Les fichiers de tests sont exclus, sinon ils se « couvrent » eux-mêmes
+# à 100 % et gonflent le total.
+[run]
+omit = app/test_*.py

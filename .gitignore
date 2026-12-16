@@ -1,0 +1,32 @@
+# --- Minimum imposé par les consignes (section 6.3) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+__pycache__/
+.venv/
+.coverage
+coverage.xml
+
+# --- Caches des outils Python ---
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+
+# --- Secrets et identifiants : jamais dans Git ---
+.env
+*.env
+.aws/
+credentials
+*.pem
+*.key
+kubeconfig
+
+# --- Plans Terraform (peuvent contenir des valeurs sensibles) ---
+*.tfplan
+tfplan
+
+# --- Systèmes et éditeurs ---
+.DS_Store
+.vscode/
+.idea/

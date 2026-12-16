@@ -1,6 +1,27 @@
 # Projet-DevSecOps
 Déploiement continu d'une application Flask sur Kubernetes (EKS) avec GitHub Actions et Argo CD
 
+## Image Docker
+
+Build multi-stage : un builder `python:3.11-slim-bookworm` installe les dépendances, puis l'image finale part de `gcr.io/distroless/python3-debian12:nonroot` (Python 3.11, sans shell ni gestionnaire de paquets, utilisateur non root `65532`). L'application tourne avec gunicorn sur le port 8080.
+
+```
+docker build -t flask-demo --build-arg APP_VERSION=local .
+docker run --rm -p 8080:8080 flask-demo
+curl http://localhost:8080/
+```
+
+### Taille de l'image
+
+Mesures du 16/12/2026 (`docker images`, Docker Desktop, Mac Apple Silicon, images arm64) :
+
+| Image | Taille sur disque | Taille compressée |
+|---|---|---|
+| `flask-demo` (distroless + Flask + gunicorn + application) | **103 MB** | **21,6 MB** |
+| `python:3.11-slim` (image de base seule, sans aucune dépendance) | 215 MB | 48,1 MB |
+
+Notre image complète, application et dépendances comprises, est environ **2 fois plus petite** que l'image `python:3.11-slim` vide : -52 % sur disque, -55 % compressée. Moins de paquets embarqués, c'est aussi moins de vulnérabilités potentielles.
+
 ```
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠿⢟⠻⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡋⠀⠀⢈⣀⠀⠉⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿

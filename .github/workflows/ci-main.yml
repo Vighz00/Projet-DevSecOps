@@ -11,9 +11,10 @@ on:
     paths-ignore:
       - "deploy/**"
 
-# Écriture sur le contenu : nécessaire pour commiter le nouveau tag.
+# Lecture seule pour le jeton automatique : le commit du tag est poussé avec
+# la clé de déploiement (DEPLOY_KEY), seule exception autorisée par le ruleset.
 permissions:
-  contents: write
+  contents: read
 
 # Région et dépôt ECR définis une seule fois.
 env:
@@ -25,8 +26,12 @@ jobs:
     name: Build, scan et publication
     runs-on: ubuntu-latest
     steps:
+      # La clé de déploiement sert au push final du tag sur main (exception du
+      # ruleset). Sans elle, le push du bot est refusé (GH013).
       - name: Récupération du code
         uses: actions/checkout@v6
+        with:
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
 
       # Identifiants temporaires du Learner Lab, stockés dans les secrets GitHub.
       - name: Connexion à AWS

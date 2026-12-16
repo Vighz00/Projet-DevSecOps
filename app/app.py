@@ -23,3 +23,14 @@ def info():
         version=os.getenv("APP_VERSION", "dev"),
         python=platform.python_version(),
     )
+
+
+def calcul_non_teste(valeurs):
+    total = 0
+    for v in valeurs:
+        if v > 0:
+            total += v
+        else:
+            total -= v
+    moyenne = total / len(valeurs)
+    return round(moyenne, 2)

@@ -62,6 +62,46 @@ La branche `main` est protégée par un ruleset : Pull Request obligatoire, 4 ch
 
 ![PR correcte](docs/images/ci/05_pr_correcte.png)
 
+## Déploiement continu (GitOps avec Argo CD)
+
+Git décrit l'état voulu du cluster ; Argo CD, installé dans le cluster EKS, compare en permanence ce qui tourne avec Git et corrige les écarts. Aucun `kubectl apply` n'est lancé pour l'application.
+
+| Environnement | Dossier Git | Namespace | Réplicas | Mise à jour du tag |
+|---|---|---|---|---|
+| Staging | `deploy/staging` | `flask-staging` | 1 | Automatique, par le commit de `ci-main` |
+| Production | `deploy/prod` | `flask-prod` | 2 | Par Pull Request relue |
+
+- **Manifestes** : un `Deployment` (port 8080, sondes `/healthz`, conteneur non root, système de fichiers en lecture seule) et un `Service` interne (`ClusterIP`, port 80 vers 8080). **Kustomize** remplace l'image `flask-demo` par `<registre ECR>/flask-demo:<SHA>` : la CI ne modifie que `images[0].newTag`.
+- **Applications Argo CD** (`deploy/argocd/`) : synchronisation automatique, suppression des ressources retirées de Git (`prune`), auto-réparation (`selfHeal`), création du namespace.
+
+### Preuve : la version déployée est celle du pipeline
+
+```
+$ grep newTag deploy/staging/kustomization.yaml
+    newTag: 019c3188f66620a523f20228123ee05aea8be1b7
+$ curl http://localhost:8081/
+{"message":"Hello from Flask - pipeline DevSecOps","version":"019c3188f66620a523f20228123ee05aea8be1b7"}
+```
+
+![Applications Argo CD](docs/images/cd/01_argocd_applications.png)
+
+![Staging synchronisé](docs/images/cd/02_argocd_staging.png)
+
+### Expérience d'auto-réparation
+
+Modification manuelle du cluster, sans passer par Git :
+
+```
+$ kubectl -n flask-staging scale deployment flask-demo --replicas=3
+$ kubectl -n flask-staging describe deployment flask-demo
+  Normal  ScalingReplicaSet  58s  deployment-controller  Scaled up replica set flask-demo-77994cdcff from 1 to 3
+  Normal  ScalingReplicaSet  58s  deployment-controller  Scaled down replica set flask-demo-77994cdcff from 3 to 1
+```
+
+Argo CD a détecté l'écart avec Git (`replicas: 1`) et l'a annulé dans la même seconde : avec le GitOps, la seule façon durable de modifier le cluster est de modifier Git.
+
+La production affiche `ImagePullBackOff` tant que son tag vaut `initial` (tag absent d'ECR) : elle n'est mise à jour que par promotion.
+
 ```
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠿⢟⠻⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡋⠀⠀⢈⣀⠀⠉⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿

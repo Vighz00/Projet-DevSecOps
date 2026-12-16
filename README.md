@@ -22,6 +22,46 @@ Mesures du 16/12/2026 (`docker images`, Docker Desktop, Mac Apple Silicon, image
 
 Notre image complète, application et dépendances comprises, est environ **2 fois plus petite** que l'image `python:3.11-slim` vide : -52 % sur disque, -55 % compressée. Moins de paquets embarqués, c'est aussi moins de vulnérabilités potentielles.
 
+## Intégration continue
+
+Deux workflows GitHub Actions :
+
+| Workflow | Déclencheur | Rôle |
+|---|---|---|
+| `pr-checks.yml` | Pull Request vers `main` | 4 contrôles en parallèle : **Tests** (ruff, pytest, couverture ≥ 80 %), **Security checks** (Bandit), **Dependency checks** (pip-audit), **Secret detection** (Gitleaks sur tout l'historique) |
+| `ci-main.yml` | Push sur `main` (hors `deploy/`) | Build unique de l'image, publication dans ECR (tag = SHA du commit, tags immuables), digest, scan Trivy (échec si CVE critique corrigeable), SBOM CycloneDX, provenance, puis mise à jour du tag dans `deploy/staging/kustomization.yaml` |
+
+La branche `main` est protégée par un ruleset : Pull Request obligatoire, 4 checks requis, pas de force push. Seule la clé de déploiement de la CI peut pousser directement, pour le commit automatique du tag.
+
+### Preuves : chaque contrôle bloque la bonne erreur
+
+| PR volontairement défectueuse | Job bloquant |
+|---|---|
+| Test en échec | Tests |
+| Couverture sous 80 % | Tests |
+| `subprocess.run("ls", shell=True)` | Security checks |
+| Faux jeton `ghp_…` | Secret detection |
+
+**Test en échec**
+
+![PR test en échec](docs/images/ci/01_pr_test_echec.png)
+
+**Couverture sous 80 %**
+
+![PR couverture basse](docs/images/ci/02_pr_couverture_basse.png)
+
+**Code à risque (shell=True)**
+
+![PR code à risque](docs/images/ci/03_pr_code_risque.png)
+
+**Faux secret**
+
+![PR faux secret](docs/images/ci/04_pr_faux_secret.png)
+
+**PR correcte : les 4 contrôles passent**
+
+![PR correcte](docs/images/ci/05_pr_correcte.png)
+
 ```
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠿⢟⠻⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡋⠀⠀⢈⣀⠀⠉⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿

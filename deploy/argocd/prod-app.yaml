@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: flask-demo-prod
+  namespace: argocd
+  # Suppression de l'Application = suppression des ressources qu'elle a créées.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Vighz00/Projet-DevSecOps.git
+    targetRevision: main
+    path: deploy/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: flask-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

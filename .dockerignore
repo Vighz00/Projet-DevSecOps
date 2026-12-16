@@ -1,0 +1,30 @@
+# Git et configuration du dépôt
+.git
+.gitignore
+.github
+
+# Environnement virtuel et caches Python
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+
+# Tests et outils de développement : inutiles dans l'image
+app/test_app.py
+app/requirements-dev.txt
+
+# Documentation, manifestes de déploiement et fichiers Docker
+docs
+deploy
+README.md
+Dockerfile
+.dockerignore
+
+# Fichiers système et secrets éventuels
+.DS_Store
+.env
+*.env

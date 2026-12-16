@@ -1,0 +1,97 @@
+# Phase Code : contrôles automatiques de chaque Pull Request vers main.
+# 4 jobs indépendants qui tournent en parallèle : l'échec de l'un ne masque pas les autres.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+# Moindre privilège : lecture du code, et lecture des PR pour Gitleaks.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # Lint, tests et couverture minimale de 80 %
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v6
+
+      - name: Python 3.11 avec cache pip
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+
+      - name: Installation des outils
+        run: pip install -r app/requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check app
+
+      - name: Tests et couverture (pytest)
+        run: python -m pytest app --cov=app --cov-report=term-missing --cov-fail-under=80
+
+  # Analyse du code Python à la recherche de pratiques à risque
+  security:
+    name: Security checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v6
+
+      - name: Python 3.11 avec cache pip
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+
+      - name: Installation des outils
+        run: pip install -r app/requirements-dev.txt
+
+      # Les tests sont exclus : leurs assert seraient signalés à tort (B101).
+      - name: Analyse de sécurité (Bandit)
+        run: bandit -r app -x app/test_app.py
+
+  # Vulnérabilités connues dans les dépendances de production
+  dependencies:
+    name: Dependency checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v6
+
+      - name: Python 3.11 avec cache pip
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+
+      - name: Installation des outils
+        run: pip install -r app/requirements-dev.txt
+
+      - name: Audit des dépendances (pip-audit)
+        run: pip-audit -r app/requirements.txt
+
+  # Détection de secrets (clés, jetons...) dans le code et l'historique Git
+  secrets:
+    name: Secret detection
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth: 0 récupère tout l'historique, pas seulement le dernier commit.
+      - name: Récupération du code et de tout l'historique
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # v3 : la v2 indiquée dans la fiche ne fonctionne plus (Node 20 retiré des runners).
+      - name: Détection de secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

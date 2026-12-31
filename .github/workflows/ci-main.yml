@@ -1,22 +1,15 @@
-# Phase Build : à chaque fusion sur main, l'image est construite UNE SEULE FOIS,
-# publiée dans ECR, identifiée par son digest, scannée, documentée (SBOM et
-# provenance), puis son tag est écrit dans deploy/staging pour Argo CD.
 name: CI main
 
 on:
   push:
     branches: [main]
-    # Un commit qui ne touche que deploy/ (dont le commit automatique du tag)
-    # ne relance pas le build : pas de boucle, pas d'image reconstruite pour rien.
+    # Évite la boucle : le commit du tag ne relance pas le build.
     paths-ignore:
       - "deploy/**"
 
-# Lecture seule pour le jeton automatique : le commit du tag est poussé avec
-# la clé de déploiement (DEPLOY_KEY), seule exception autorisée par le ruleset.
 permissions:
   contents: read
 
-# Région et dépôt ECR définis une seule fois.
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: flask-demo
@@ -26,14 +19,11 @@ jobs:
     name: Build, scan et publication
     runs-on: ubuntu-latest
     steps:
-      # La clé de déploiement sert au push final du tag sur main (exception du
-      # ruleset). Sans elle, le push du bot est refusé (GH013).
       - name: Récupération du code
         uses: actions/checkout@v6
         with:
           ssh-key: ${{ secrets.DEPLOY_KEY }}
 
-      # Identifiants temporaires du Learner Lab, stockés dans les secrets GitHub.
       - name: Connexion à AWS
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -46,11 +36,9 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # Builder docker-container : nécessaire pour le cache gha et la provenance.
       - name: Préparation de Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Build once : tag = SHA complet du commit, jamais latest.
       - name: Build et publication dans ECR
         id: build
         uses: docker/build-push-action@v7
@@ -63,8 +51,6 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: mode=max
 
-      # Le digest désigne exactement le contenu publié : c'est lui qu'on scanne,
-      # qu'on inventorie et qu'on atteste.
       - name: Relevé du digest
         run: |
           IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@${{ steps.build.outputs.digest }}"
@@ -75,8 +61,7 @@ jobs:
             echo "- Digest : \`${{ steps.build.outputs.digest }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Version épinglée : les anciens tags de trivy-action ont été compromis en mars 2026.
-      # Échec si une vulnérabilité CRITICAL avec correctif disponible est trouvée.
+      # Version épinglée : les anciens tags de trivy-action ont été compromis (mars 2026).
       - name: Scan de l'image (Trivy)
         uses: aquasecurity/trivy-action@0.35.0
         with:
@@ -102,8 +87,6 @@ jobs:
           name: provenance-flask-demo
           path: provenance.json
 
-      # Ne s'exécute que si tout ce qui précède a réussi : c'est ce commit qui
-      # déclenchera le déploiement en staging par Argo CD (fiche 4).
       - name: Mise à jour du tag de staging
         run: |
           yq -i '.images[0].newTag = "${{ github.sha }}"' deploy/staging/kustomization.yaml

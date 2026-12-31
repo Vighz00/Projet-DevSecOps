@@ -14,14 +14,12 @@ spec:
       labels:
         app: flask-demo
     spec:
-      # Sécurité du pod : non root, aucun privilège, profil seccomp par défaut.
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: flask-demo
-          # Nom simple : Kustomize le remplace par <registre ECR>/flask-demo:<tag>.
           image: flask-demo
           ports:
             - name: http
@@ -31,7 +29,6 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          # Sondes sur /healthz : prêt à recevoir du trafic, et toujours vivant.
           readinessProbe:
             httpGet:
               path: /healthz
@@ -50,7 +47,6 @@ spec:
               memory: 64Mi
             limits:
               memory: 128Mi
-          # Seul dossier inscriptible : /tmp (gunicorn y place ses fichiers de suivi des workers).
           volumeMounts:
             - name: tmp
               mountPath: /tmp

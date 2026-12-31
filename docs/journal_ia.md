@@ -22,6 +22,7 @@
 | 16/12/2026 – Fiche 4 (libre) | Claude – lecture de la fiche 4 et repérage des pièges. | Réglage « Allow GitHub Actions to create pull requests » annoncé dans la fiche 3 mais absent ; PR de promotion sans pr-checks alors que le ruleset les exige ; installation d'Argo CD depuis la branche « stable ». | Points notés ; périmètre arrêté au déploiement par Argo CD. |
 | 16/12/2026 – Fiche 4 (libre) | Claude – rédaction des manifestes staging/prod et des Applications Argo CD. | Kustomize ne change que le tag ; sondes /healthz ; conteneur non root, système de fichiers en lecture seule avec /tmp inscriptible ; prune, selfHeal, CreateNamespace. | Vérifié avec kubectl kustomize ; staging Synced et Healthy ; version renvoyée par l'appli = SHA du tag ; prod en ImagePullBackOff attendu (tag initial). |
 | 16/12/2026 – Fiche 4 (libre) | Claude – démonstration de l'auto-réparation. | Un changement fait à la main dans le cluster est annulé par Argo CD. | Vérifié dans les événements du Deployment : passage de 1 à 3 réplicas puis retour à 1 dans la même seconde. |
+| 31/12/2026 – Relecture finale | Claude – relecture du code et retrait des commentaires (consigne du professeur). | Seuls 2 commentaires courts sont gardés dans ci-main.yml (paths-ignore, épinglage de Trivy) ; les explications détaillées restent dans la documentation des fiches. | Vérifié : YAML identique à l'avant après analyse, ruff OK, 6 tests passés, couverture 100 %, Bandit et pip-audit sans alerte. |
 
 ## Bilan final
 

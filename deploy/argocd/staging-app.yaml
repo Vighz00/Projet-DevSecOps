@@ -3,7 +3,6 @@ kind: Application
 metadata:
   name: flask-demo-staging
   namespace: argocd
-  # Suppression de l'Application = suppression des ressources qu'elle a créées.
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
